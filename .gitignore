@@ -1,0 +1,20 @@
+.env
+.env.*
+*.pem
+*.key
+__pycache__/
+*.py[cod]
+.venv/
+logs/
+
+# Keep CAD and generated simulation files local
+*.[sS][tT][eE][pP]
+*.[sS][tT][pP]
+*.sldprt
+*.sldasm
+*.stl
+*.onnx
+*.pt
+runs/
+/README.local.md
+/.vscode/

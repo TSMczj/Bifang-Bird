@@ -1,0 +1,3 @@
+https://github.com/LuwuDynamics/xgoduck_runtime_arduino/tree/6186a14d53d3c4631651c33c76942721df454c82
+master
+ZIP SHA256 d26445fd8aa394f0907e9fca5ad9dbac446b2480769b373b002ca1560e3189cd
