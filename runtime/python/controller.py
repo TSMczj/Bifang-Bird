@@ -23,6 +23,15 @@ from wire import *
 EXCLUSIVE_MODES = ('calibrate', 'servo_debug')
 PICK_PERIOD_S = 4.0
 PICK_MOUTH_CLOSE_PHI = 0.4
+# Bifang's shell cannot safely perform a forward roll.
+ROULADE_ENABLED = False
+
+
+def check_action_enabled(kind):
+    if kind == 'roulade' and not ROULADE_ENABLED:
+        raise ValueError('Roulade is disabled on Bifang.')
+
+
 ROULADE_S = 2.0
 ROULADE_MIN_S = 0.95
 ROULADE_MAX_EXTRA_S = 0.80
@@ -229,10 +238,11 @@ class Controller:
             raise RuntimeError(message)
         self.model_message += '; ' + message
         self.roulade_policy = Policy()
-        ok, message = self.roulade_policy.load('xgoduck_roulade.onnx')
-        if not ok:
-            raise RuntimeError(message)
-        self.model_message += '; ' + message
+        if ROULADE_ENABLED:
+            ok, message = self.roulade_policy.load('xgoduck_roulade.onnx')
+            if not ok:
+                raise RuntimeError(message)
+            self.model_message += '; ' + message
         self.sitstand_policy = Policy()
         ok, message = self.sitstand_policy.load('xgoduck_sitstand.onnx')
         if not ok:
@@ -1237,6 +1247,7 @@ class Controller:
         return {'ok': True, 'preparing': True, 'phi': 0.0, 'model': self.pick_policy.file}
 
     def start_roulade(self):
+        check_action_enabled('roulade')
         with self.lock:
             self._require_motion_available()
             self._check_imu_idle_locked()

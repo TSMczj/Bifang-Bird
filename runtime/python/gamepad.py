@@ -13,7 +13,7 @@ from duck_sound import KINDS
 
 
 SOUND_BINDINGS = {f'duck_{kind}': kind for kind in KINDS}
-DEFAULT_BINDINGS = dict(walk='start', hold='south', off='east', pick=None, roulade=None,
+DEFAULT_BINDINGS = dict(walk='start', hold='south', off='east', pick=None,
                         sit=None, roller=None, left_kick=None, right_kick=None) | dict.fromkeys(SOUND_BINDINGS)
 BUTTON_NAMES = ('south', 'east', 'north', 'west', 'lb', 'rb', 'back', 'start', 'guide', 'ls', 'rs',
                 'lt', 'rt', 'f1', 'f3', 'up', 'down', 'left', 'right')
@@ -54,6 +54,7 @@ class GamepadControl:
         self.binding_message = ''
         try:
             bindings = DEFAULT_BINDINGS | json.loads(self.bindings_path.read_text())
+            bindings.pop('roulade', None)  # Preserve other keys from pre-Bifang bindings.
             self.validate_bindings(bindings)
             self.bindings = bindings
         except FileNotFoundError:
@@ -227,9 +228,6 @@ class GamepadControl:
             case 'pick':
                 controller.start_pick()
                 return 'pick'
-            case 'roulade':
-                controller.start_roulade()
-                return 'roulade'
             case 'sit' | 'left_kick' | 'right_kick':
                 if (controller.mode not in ('hold', 'policy') or not controller.feedback
                         or not controller.feedback.enabled):

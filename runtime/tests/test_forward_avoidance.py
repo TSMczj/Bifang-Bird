@@ -424,7 +424,9 @@ class ForwardControllerTest(unittest.TestCase):
         self.assertEqual(self.c.mode, 'policy')
         self.assertEqual(self.c.twist, [0, 0, 0])
         self.ready_cockpit()
-        models = {'pick':'xgoduck_pick.onnx', 'roulade':'xgoduck_roulade.onnx',
+        with self.assertRaisesRegex(ValueError, 'disabled'):
+            cockpit(driver, 2, 'roulade')
+        models = {'pick':'xgoduck_pick.onnx',
                   'left_kick':'xgoduck_ballkick_left.onnx', 'right_kick':'xgoduck_ballkick_right.onnx'}
         for sequence, (kind, model) in enumerate(models.items(), start=1):
             self.feedback()
