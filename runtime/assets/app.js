@@ -190,7 +190,7 @@ const motionRanges={
 };
 function showPreparation(active){
   actionPreparing=!!active;
-  if(actionPreparing)for(const id of ['pick','roulade','sitstand','left_kick','right_kick','roller-mode'])$(id).disabled=true;
+  if(actionPreparing)for(const id of ['pick','sitstand','left_kick','right_kick','roller-mode'])$(id).disabled=true;
 }
 async function post(path, body){const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const x=await r.json();if(!r.ok)throw new Error(typeof x.detail==='string'&&x.detail?x.detail:'Request failed.');if(x.preparing)showPreparation(true);return x;}
 function showError(e){setText('message',()=>requestErrorText(e));}
@@ -230,7 +230,6 @@ $('roller-mode').onchange=async()=>{
   finally{rollerBusy=false;$('roller-mode').disabled=false;}
 };
 $('pick').onclick=async()=>{try{await post('pick',{});setText('message',()=>t(...actionLabels.pick));}catch(e){showError(e);}};
-$('roulade').onclick=async()=>{try{await post('roulade',{});setText('message',()=>t(...actionLabels.roulade));}catch(e){showError(e);}};
 function showKick(state){
   const active=!!state?.active;
   if(active!==kickActive)zero(false);
@@ -238,7 +237,7 @@ function showKick(state){
   for(const side of ['left','right'])$(side+'_kick').disabled=kickBusy||active||actionPreparing;
   if(active){
     document.querySelector('[data-mode="policy"]').disabled=true;
-    $('pick').disabled=$('roulade').disabled=$('sitstand').disabled=true;
+    $('pick').disabled=$('sitstand').disabled=true;
     $('roller-mode').disabled=true;
   }
 }
@@ -263,7 +262,7 @@ function showSitstand(state){
   $('sitstand').disabled=sitstandBusy||phase==='stand'||!sitstandReady||kickActive||actionPreparing;
   if(phase!=='idle'){
     document.querySelector('[data-mode="policy"]').disabled=true;
-    $('pick').disabled=$('roulade').disabled=true;
+    $('pick').disabled=true;
     $('roller-mode').disabled=true;
   }
 }
@@ -457,7 +456,7 @@ function updateControlsForImuCalibration(){
   document.querySelector('[data-mode="shadow"]').disabled=imuCalibrationActive;
   if(imuCalibrationActive){
     document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=true);
-    for(const id of ['pick','roulade','sitstand','left_kick','right_kick','roller-mode'])$(id).disabled=true;
+    for(const id of ['pick','sitstand','left_kick','right_kick','roller-mode'])$(id).disabled=true;
   }
 }
 function keyCommand(){updateMotion();sendCommand();}
@@ -525,7 +524,6 @@ document.querySelector('[data-mode="policy"]').disabled=!s.control_ready||sitAct
 $('roller-mode').disabled=rollerBusy||sitActive||kickRunning||actionPreparing;
 const upright=(s.mode==='shadow'||s.mode==='policy')&&recovery&&recovery.active&&recovery.phase==='walk';
 $('pick').disabled=actionPreparing||sitActive||kickRunning||!upright||(pick&&pick.active)||(roulade&&roulade.active);
-$('roulade').disabled=$('pick').disabled;
 for(const side of ['left','right'])$(side+'_kick').disabled=kickBusy||!s[side+'_kick']||!s.control_ready||$('pick').disabled;
 if(recovery){
   const phaseLabel=()=>{

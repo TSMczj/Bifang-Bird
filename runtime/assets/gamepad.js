@@ -8,7 +8,7 @@
     duck_chirp: 'duckChirp', duck_coo: 'duckCoo', duck_wheee: 'duckWheee'
   };
   const actions = {
-    walk: 'gamepadWalk', hold: 'modeHold', off: 'torqueOff', pick: 'actionPick', roulade: 'actionRoll',
+    walk: 'gamepadWalk', hold: 'modeHold', off: 'torqueOff', pick: 'actionPick',
     sit: 'actionSit', roller: 'gamepadRoller', left_kick: 'actionKickLeft', right_kick: 'actionKickRight', ...sounds
   };
   const buttonLabels = {

@@ -1411,6 +1411,17 @@ class VoiceMotionTest(unittest.TestCase):
                 for call in self.c.bridge.notify.call_args_list if call.args[0] == 'duck_command']
         self.assertEqual(sent[-1], fixture.wire.DISARM)
 
+    def test_bifang_rejects_roll_before_motion_or_takeover(self):
+        tools = self.mcp().handle_message({'id': 1, 'method': 'tools/list'})['result']['tools']
+        self.assertNotIn('Duck.Roulade', {tool['name'] for tool in tools})
+        for call in (self.access.web_action, self.access.gamepad_action, self.access.start_action):
+            with self.assertRaisesRegex(ValueError, 'disabled'):
+                call('roulade')
+        with self.assertRaisesRegex(ValueError, 'disabled'):
+            self.c.start_roulade()
+        self.assertFalse(self.c.roulade_pending)
+        self.assertFalse(self.c.roulade_until)
+
     def test_pick_cancellation_and_explicit_torque_off(self):
         self.access.start_action(kind='pick', session=101)
         self.assertTrue(self.c.pick_active)
@@ -1421,6 +1432,7 @@ class VoiceMotionTest(unittest.TestCase):
         self.access.start_action(kind='torque_off', session=101)
         self.assertEqual(self.c.mode, 'off')
 
+    @patch('controller.ROULADE_ENABLED', True)
     def test_mcp_roulade_exposes_fixed_single_roll_and_records_status(self):
         mcp = self.mcp()
         tools = mcp.handle_message({'id': 1, 'method': 'tools/list'})['result']['tools']
@@ -1443,6 +1455,7 @@ class VoiceMotionTest(unittest.TestCase):
         self.assertNotIn('action', state)
         self.assertEqual(state['motion_action']['kind'], 'roulade')
 
+    @patch('controller.ROULADE_ENABLED', True)
     def test_roulade_requires_standing_feedback_and_available_model(self):
         faults = ('off', 'disabled', 'fallen', 'recovering', 'unknown',
                   'feedback', 'command', 'watchdog', 'calibration', 'servo_debug', 'pick')
@@ -1472,6 +1485,7 @@ class VoiceMotionTest(unittest.TestCase):
                                           self.c.roulade_until, self.c.bridge.notify.call_count))
                 self.assertIsNone(self.access.action)
 
+    @patch('controller.ROULADE_ENABLED', True)
     def test_roulade_uses_original_model_window_and_restores_smoothing(self):
         for name in ('policy', 'getup_policy', 'pick_policy', 'roulade_policy'):
             model = Mock(action_alpha=.45, action_alpha_head=.55)
@@ -1506,6 +1520,7 @@ class VoiceMotionTest(unittest.TestCase):
                 self.c.step()
             self.assertEqual(self.c.recovery.phase, 'getup')
 
+    @patch('controller.ROULADE_ENABLED', True)
     def test_queued_roulade_waits_for_standing_after_move(self):
         self.move(duration=2)
         with patch.object(self.c, 'start_roulade', wraps=self.c.start_roulade) as start:
@@ -1523,6 +1538,7 @@ class VoiceMotionTest(unittest.TestCase):
             self.advance(2)
             self.assertEqual(self.access.action['state'], 'completed')
 
+    @patch('controller.ROULADE_ENABLED', True)
     def test_move_after_roulade_waits_through_recovery_and_standing(self):
         self.access.start_action(kind='roulade', session=101)
         queued = self.move(duration=2, twist=[.2, 0, 0])
@@ -1543,6 +1559,7 @@ class VoiceMotionTest(unittest.TestCase):
         self.advance(2.1)
         self.assertEqual(self.access.action['state'], 'completed')
 
+    @patch('controller.ROULADE_ENABLED', True)
     def test_roulade_recovery_wait_timeout_discards_following_actions(self):
         self.access.start_action(kind='roulade', session=101)
         self.move(duration=2)
@@ -1557,6 +1574,7 @@ class VoiceMotionTest(unittest.TestCase):
         self.assertEqual(self.c.twist, [0, 0, 0])
         self.assertEqual(self.c.mode, 'policy')
 
+    @patch('controller.ROULADE_ENABLED', True)
     def test_roulade_stop_faults_and_takeover_cancel_roll_and_queue(self):
         for fault in ('stop', 'heartbeat', 'feedback', 'command', 'enable', 'manual', 'session'):
             with self.subTest(fault=fault):
@@ -1583,6 +1601,7 @@ class VoiceMotionTest(unittest.TestCase):
                 self.assertEqual(self.c.twist, [0, 0, 0])
                 self.assertNotEqual(self.c.mode, 'off')  # Cancellation keeps balance.
 
+    @patch('controller.ROULADE_ENABLED', True)
     def test_delayed_roulade_cannot_restart_after_stop_and_remote_cannot_roll(self):
         issued_at = self.now
         self.access.start_action(kind='roulade', session=101)
@@ -1608,11 +1627,11 @@ class VoiceMotionTest(unittest.TestCase):
         status = mcp.handle_message({'id': 2, 'method': 'tools/call', 'params': {'name': 'Duck.GetStatus'}})
         self.assertFalse(status['result']['isError'])
 
-    def test_all_eight_model_behaviors_are_advertised_over_mcp(self):
+    def test_bifang_supported_behaviors_are_advertised_over_mcp(self):
         mcp = self.mcp()
         names = {t['name'] for t in mcp.handle_message({'id': 1, 'method': 'tools/list'})['result']['tools']}
         self.assertTrue({'Duck.Stand', 'Duck.Move', 'Duck.SetWalkingMode', 'Duck.Pick',
-                         'Duck.Roulade', 'Duck.Sit', 'Duck.LeftKick', 'Duck.RightKick'} <= names)
+                         'Duck.Sit', 'Duck.LeftKick', 'Duck.RightKick'} <= names)
 
     def test_mcp_sit_keeps_seated_model_and_stand_transitions_before_queued_move(self):
         timer = SimpleNamespace(monotonic=lambda: self.now)

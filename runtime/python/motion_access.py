@@ -6,7 +6,7 @@ from collections import deque
 import threading
 import time
 import uuid
-from controller import ACTION_PREPARE_TIMEOUT_S, BRIDGE_RECOVERY_REASON, ROLLER_YAW_LIMIT, ROULADE_S
+from controller import check_action_enabled, ACTION_PREPARE_TIMEOUT_S, BRIDGE_RECOVERY_REASON, ROLLER_YAW_LIMIT, ROULADE_S
 from recovery import Recovery
 from speech_mouth import OUTPUT_HZ, SpeechMouthMotion
 from motion_feedback import (LEG_IDS, HEAD_IDS, MOUTH_ID, SERVO_IDS,
@@ -280,6 +280,7 @@ class MotionAccess:
             return {'ok': True}
 
     def web_action(self, name, *args):
+        check_action_enabled(name)
         with self.lock:
             self.speech_mouth.override('special action owns mouth')
             result = getattr(self.controller, 'start_' + name)(*args)
@@ -315,6 +316,7 @@ class MotionAccess:
             return result
 
     def gamepad_action(self, kind):
+        check_action_enabled(kind)
         with self.lock:
             self.speech_mouth.override('gamepad action owns mouth')
             self._retire_remote_directions()
@@ -352,6 +354,7 @@ class MotionAccess:
 
     def cockpit_motion(self, controller_id, sequence, kind, twist=None, roller_release=False):
         """Local browser control. A held pad needs a live, single-owner lease."""
+        check_action_enabled(kind)
         if (not isinstance(controller_id, str) or not re.fullmatch(r'[a-f0-9]{24}', controller_id)
                 or type(sequence) is not int or not 0 < sequence < 2**53):
             raise ValueError('Invalid cockpit command sequence.')
@@ -452,6 +455,7 @@ class MotionAccess:
 
     def start_action(self, kind, duration=1., session=None, remote=False, controller_id=None, sequence=None,
                      issued_at=None, **values):
+        check_action_enabled(kind)
         with self.lock:
             if (isinstance(session, bool) or not isinstance(session, int)
                     or session != self.voice_session or self.clock() - self.voice_seen > .8):

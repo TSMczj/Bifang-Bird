@@ -1,0 +1,10 @@
+{
+  "assets/app.js": "74c96859931dd8d6970d0535100613e4fea69cd689b10cd3cde31c20e0ff219c",
+  "assets/gamepad.js": "7b86bb84fbbeb88013c2c83b9e9c1c198bb142c1faedf9d4ff273a19bea22c25",
+  "assets/index.html": "8b0cb12329755e75ebfc638a22f46810c05cfbd94c4a8f39e77c3ccc6c533870",
+  "assets/mobile.html": "e5105f91aa21690c19f1e970dde5147231686606028727ea0c0ae15b47b21bcd",
+  "python/controller.py": "0fc303091484da778adf538790f96db4d104302edaab419765daebc331893b86",
+  "python/duck_thing.py": "8661090deaf5bf40e133b17eca051af8bf1a65c19164ef491710683e06589f43",
+  "python/gamepad.py": "df48a5d7fd49a0d7e9affe367448bd1a0c207b7aed46ff6a54a429a5f174ba5c",
+  "python/motion_access.py": "40eb8a4e9bbd2ca9b97cc4adfcbbd2bc2a11920460c14cd6e86a75b296a5a15f"
+}

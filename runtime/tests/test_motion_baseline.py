@@ -20,6 +20,18 @@ from motion_access import MotionAccess
 from rl_core import DEFAULT_DEG, MOTOR_IDS
 
 
+# Keep the upstream manifest intact. Pin only the Bifang runtime overrides separately.
+BIFANG_HASHES = json.loads((ROOT / 'provenance/bifang-roulade.json').read_text())
+
+
+def source_digest(name):
+    data = (ROOT / name).read_bytes()
+    # Windows Git checkouts may use CRLF. Keep binary assets byte-exact.
+    if b'\0' not in data:
+        data = data.replace(b'\r\n', b'\n')
+    return hashlib.sha256(data).hexdigest()
+
+
 def method_sha256(node):
     """Pin syntax independently of Python 3.11/3.13 AST dump formatting."""
     def canonical(value):
@@ -40,7 +52,7 @@ class BaselineTest(unittest.TestCase):
         manifest = json.loads((ROOT / 'provenance/motion.json').read_text())
         for name, expected in manifest['sha256'].items():
             with self.subTest(name=name):
-                self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected)
+                self.assertEqual(source_digest(name), BIFANG_HASHES.get(name, expected))
         source = (ROOT / 'sketch/sketch.ino').read_text()
         for overlay in (manifest['sketch']['id_protection_overlays']
                         + manifest['sketch']['servo_reply_diagnostic_overlays']
@@ -76,7 +88,7 @@ class BaselineTest(unittest.TestCase):
         manifest = json.loads((ROOT / 'provenance/motion.json').read_text())
         for name in manifest['stable_exact_files']:
             with self.subTest(name=name):
-                self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(),
+                self.assertEqual(source_digest(name),
                                  manifest['source']['sha256'][name])
         source_overlays = {}
         for group in ('speech_mouth_overlay', 'default_pose_overlay', 'imu_recovery_overlay'):
@@ -99,7 +111,7 @@ class BaselineTest(unittest.TestCase):
                 self.assertEqual(actual[name], digest)
         for name, digest in manifest['preserved_sha256'].items():
             with self.subTest(preserved=name):
-                self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), digest)
+                self.assertEqual(source_digest(name), BIFANG_HASHES.get(name, digest))
 
     def test_existing_mcu_normal_control_matches_stable_and_preserves_wire_abi(self):
         provenance = json.loads((ROOT / 'provenance/motion.json').read_text())
@@ -935,6 +947,15 @@ class BaselineTest(unittest.TestCase):
         finally:
             self.c.policy.home_deg[0] = orig
 
+    def test_bifang_never_loads_or_queues_roll(self):
+        self.make_motion(enabled=True, synchronized_clock=True)
+        self.assertFalse(self.c.roulade_policy.loaded)
+        self.assertTrue(self.c.sitstand_policy.loaded)
+        with self.assertRaisesRegex(ValueError, 'disabled'):
+            self.c.start_roulade()
+        self.assertIsNone(self.c.action_preparation)
+
+    @patch('controller.ROULADE_ENABLED', True)
     def test_roulade_closed_loop_early_handoff_and_rise_extension(self):
         self.make_motion(enabled=True, synchronized_clock=True)
         self.c.set_mode('policy')
